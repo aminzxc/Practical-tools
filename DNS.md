@@ -73,3 +73,43 @@ EOF
 sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
 sudo systemctl restart systemd-resolved
 ```
+### script test
+```
+#!/bin/bash
+
+VPS_IP="89.251.9.147"
+
+DOMAINS=(
+    codeberg.org
+    github.com
+    api.github.com
+    codeload.github.com
+    registry.k8s.io
+    registry-1.docker.io
+    auth.docker.io
+    registry.npmjs.org
+    repo.packagist.org
+    download.docker.com
+    deb.debian.org
+    ghcr.io
+    quay.io
+    gcr.io
+)
+
+printf "%-30s %-12s %-12s\n" "DOMAIN" "DIRECT" "BYOSH"
+
+for domain in "${DOMAINS[@]}"; do
+    direct=$(curl -4 -s -o /dev/null \
+        -w '%{http_code}' \
+        --connect-timeout 5 --max-time 10 \
+        "https://$domain")
+
+    proxy=$(curl -4 -s -o /dev/null \
+        -w '%{http_code}' \
+        --connect-timeout 5 --max-time 10 \
+        --resolve "$domain:443:$VPS_IP" \
+        "https://$domain")
+
+    printf "%-30s %-12s %-12s\n" "$domain" "$direct" "$proxy"
+done
+```
